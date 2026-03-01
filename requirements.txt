@@ -1,0 +1,26 @@
+# CipherHound - Cryptographic Analysis Tool
+
+## Requirements
+
+### Runtime Dependencies
+# CipherHound has no external runtime dependencies - it uses only Python standard library
+
+### Development Dependencies
+pytest>=7.0
+pytest-cov>=4.0
+black>=23.0
+ruff>=0.1.0
+mypy>=1.0
+
+### Optional Dependencies
+# None required - all functionality uses Python standard library modules:
+# - re (regex)
+# - hashlib
+# - base64
+# - binascii
+# - argparse
+# - json
+# - dataclasses
+# - typing
+# - abc
+# - enum
