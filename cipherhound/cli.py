@@ -362,82 +362,70 @@ def cmd_list(args: argparse.Namespace, formatter: CLIFormatter) -> int:
     return 0
 
 
+def _decode_and_print(
+    name: str,
+    decoder: callable,
+    input_data: str,
+    verbose: bool = True
+) -> bool:
+    """
+    Attempt to decode input and print results.
+
+    Args:
+        name: Name of the encoding format for display
+        decoder: Callable that performs the decoding
+        input_data: The encoded string to decode
+        verbose: Whether to print output messages
+
+    Returns:
+        True if decoding succeeded, False otherwise
+    """
+    try:
+        decoded = decoder(input_data)
+        if verbose:
+            print(f"✓ Decoded as {name}:")
+            print(f"  Raw: {decoded}")
+            try:
+                print(f"  Text: {decoded.decode('utf-8')}")
+            except Exception:
+                pass
+        return True
+    except Exception:
+        return False
+
+
 def cmd_decode(args: argparse.Namespace, formatter: CLIFormatter) -> int:
     """Handle the decode command."""
     import base64
-    
+
     input_data = args.input
     fmt = args.format
-    
+
     print(formatter.format_header("DECODING ATTEMPT"))
-    
+
+    decoders = {
+        "base64": ("Base64", lambda x: base64.b64decode(x)),
+        "base64-url": ("Base64-URL", lambda x: base64.urlsafe_b64decode(x)),
+        "base32": ("Base32", lambda x: base64.b32decode(x.upper())),
+        "hex": ("Hex", lambda x: bytes.fromhex(x)),
+    }
+
     if fmt == "auto":
-        # Try to auto-detect
-        decoders = [
-            ("Base64", lambda x: base64.b64decode(x)),
-            ("Base64-URL", lambda x: base64.urlsafe_b64decode(x)),
-            ("Base32", lambda x: base64.b32decode(x.upper())),
-            ("Hex", lambda x: bytes.fromhex(x)),
-        ]
-        
-        for name, decoder in decoders:
-            try:
-                decoded = decoder(input_data)
-                print(f"✓ Decoded as {name}:")
-                print(f"  Raw: {decoded}")
-                try:
-                    print(f"  Text: {decoded.decode('utf-8')}")
-                except Exception:
-                    pass
+        for name, decoder in decoders.values():
+            if _decode_and_print(name, decoder, input_data):
                 return 0
-            except Exception:
-                continue
-        
+
         print("Unable to auto-detect encoding. Try specifying --format")
         return 1
-    
-    elif fmt == "base64":
-        try:
-            decoded = base64.b64decode(input_data)
-            print(f"Decoded (Base64):")
-            print(f"  Raw: {decoded}")
-            try:
-                print(f"  Text: {decoded.decode('utf-8')}")
-            except Exception:
-                pass
+
+    elif fmt in decoders:
+        name, decoder = decoders[fmt]
+        if _decode_and_print(name, decoder, input_data):
             return 0
-        except Exception as e:
-            print(f"Decode error: {e}")
+        else:
+            print(f"Decode error: Failed to decode as {name}")
             return 1
-    
-    elif fmt == "hex":
-        try:
-            decoded = bytes.fromhex(input_data)
-            print(f"Decoded (Hex):")
-            print(f"  Raw: {decoded}")
-            try:
-                print(f"  Text: {decoded.decode('utf-8')}")
-            except Exception:
-                pass
-            return 0
-        except Exception as e:
-            print(f"Decode error: {e}")
-            return 1
-    
-    elif fmt == "base32":
-        try:
-            decoded = base64.b32decode(input_data.upper())
-            print(f"Decoded (Base32):")
-            print(f"  Raw: {decoded}")
-            try:
-                print(f"  Text: {decoded.decode('utf-8')}")
-            except Exception:
-                pass
-            return 0
-        except Exception as e:
-            print(f"Decode error: {e}")
-            return 1
-    
+
     return 1
 
 
